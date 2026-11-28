@@ -1,4 +1,18 @@
-# ChessQ Lite V5
+# ChessQ Nano and ChessQ Lite
+
+## ChessQ Nano V6
+
+Supply a tight crop that includes all 64 squares and the tips of the pieces. Nano recognizes a position in one pass at 384 × 384. The model page includes a standalone Python ONNX example and the PolyForm Noncommercial 1.0.0 weight license. [Downloads and checksums](https://huggingface.co/joelseytre/chessq-lite)
+
+The Python predictor accepts either the FP32 ONNX or FP16 safetensors artifact:
+
+```sh
+poetry run chessqueries-predict board-crop.png --resolution 384 --device cpu --checkpoint cq-nano-384-v6-onnx-fp32-r1.onnx --json
+```
+
+Scores have shape `[1,64,13]` with squares ordered a8 through h1. Nano produces piece placement and leaves the choice of display orientation to the caller.
+
+## ChessQ Lite V5
 
 Use the INT8 ONNX release for CPU/WebAssembly inference. Download it from the
 [ChessQ Lite model page](https://huggingface.co/joelseytre/chessq-lite) once the

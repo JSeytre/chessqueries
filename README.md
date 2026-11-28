@@ -100,3 +100,5 @@ Questions and enquiries: contact "at" chessq.org
 ## ChessQ Lite V5
 
 [Run FP16 or INT8 inference with viewing direction](chessqueries/PORTABLE.md).
+
+For tight board crops, [ChessQ Nano V6](https://huggingface.co/joelseytre/chessq-lite) provides a 384px board recognizer. See the [portable inference guide](chessqueries/PORTABLE.md) for Python usage.

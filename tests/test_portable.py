@@ -102,9 +102,16 @@ def test_invalid_recognition_rejected(labels, directions):
         Recognition(labels, directions)
 
 
-def test_wrong_graph_contract_rejected(artifact):
+def test_board_only_graph_has_no_direction(artifact):
     model = onnx.load(artifact)
     model.graph.output.pop()
+    onnx.save(model, artifact)
+    runner = PortableRecognizer(artifact)
+    result = runner.recognize(torch.ones(1, 3, 8, 8))
+    assert result.directions is None
+    assert result.labels.shape == (1, 64)
+    model.graph.node[0].output[0] = "unexpected"
+    model.graph.output[0].name = "unexpected"
     onnx.save(model, artifact)
     with pytest.raises(ValueError, match="outputs"):
         PortableRecognizer(artifact)

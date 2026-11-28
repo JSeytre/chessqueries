@@ -112,6 +112,10 @@ class ChessQueriesModel(BoardRecognizer):
             for p in self.encoder.parameters():
                 p.requires_grad = False
 
+        self.initialize_heads(dim, decoder_layers, nheads, aux_heads)
+
+    def initialize_heads(self, dim: int, decoder_layers: int, nheads: int, aux_heads: bool) -> None:
+        """Build the shared square decoder and task heads."""
         # Linear-head (no-query-decoder) ablation: reads the 64 squares off an 8x8
         # average-pool of the encoder patch grid, so only the shared head remains
         # and spatial correspondence is kept.
