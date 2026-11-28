@@ -119,3 +119,11 @@ def test_missing_viz_extras_explains_the_install(tmp_path, monkeypatch):
     monkeypatch.setattr(builtins, "__import__", fail_render)
     with pytest.raises(SystemExit, match="poetry install --with viz"):
         predictor_module._write_figure([], tmp_path / "x.png")
+
+
+def test_named_nano_release_uses_its_own_download(images, tmp_path, monkeypatch, capsys):
+    checkpoint = tmp_path / "nano.safetensors"
+    monkeypatch.setattr(predictor_module, "download_nano_checkpoint", lambda: checkpoint)
+    monkeypatch.setattr(predictor_module, "download_release_checkpoint", lambda: pytest.fail("paper download"))
+    main([str(images[0]), "--model", "chessq-v6-nano", "--json"])
+    assert json.loads(capsys.readouterr().out)[0]["image"] == str(images[0])

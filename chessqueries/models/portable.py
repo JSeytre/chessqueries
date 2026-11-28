@@ -1,4 +1,4 @@
-"""Run a direction-capable ONNX model through the existing predictor."""
+"""Run a board or board-and-direction ONNX model through the existing predictor."""
 
 from pathlib import Path
 
@@ -23,10 +23,12 @@ class PortableRecognizer(BoardRecognizer):
         if (len(shape) != 4 or shape[:2] != [1, 3] or not isinstance(shape[2], int)
                 or shape[2] <= 0 or shape[2] != shape[3]):
             raise ValueError("expected image shape [1,3,size,size]")
-        if ([(o.name, o.type, o.shape) for o in outputs]
-                != [("logits", "tensor(float)", [1, 64, 13]),
-                    ("direction", "tensor(float)", [1, 2])]):
+        logits = ("logits", "tensor(float)", [1, 64, 13])
+        direction = ("direction", "tensor(float)", [1, 2])
+        signature = [(o.name, o.type, o.shape) for o in outputs]
+        if signature not in ([logits], [logits, direction]):
             raise ValueError("unsupported model outputs")
+        self.has_direction = len(outputs) == 2
         self.resolution = shape[2]
 
     def recognize(self, x: torch.Tensor) -> Recognition:
@@ -34,14 +36,15 @@ class PortableRecognizer(BoardRecognizer):
             raise ValueError("image dimensions disagree with the model")
         labels, directions = [], []
         for sample in x.detach().to(device="cpu", dtype=torch.float32).numpy():
-            logits, direction = self.session.run(None, {"image": np.ascontiguousarray(sample[None])})
+            logits, *direction = self.session.run(None, {"image": np.ascontiguousarray(sample[None])})
             if not np.isfinite(logits).all():
                 raise ValueError("nonfinite model output")
             labels.append(torch.from_numpy(logits.argmax(-1)))
-            directions.append(torch.from_numpy(direction))
+            if direction:
+                directions.append(torch.from_numpy(direction[0]))
         return Recognition(
             torch.cat(labels) if labels else torch.empty((0, 64), dtype=torch.int64),
-            torch.cat(directions) if directions else torch.empty((0, 2)),
+            (torch.cat(directions) if directions else torch.empty((0, 2))) if self.has_direction else None,
         )
 
     def predict_labels(self, x: torch.Tensor) -> torch.Tensor:

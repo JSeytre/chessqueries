@@ -37,7 +37,7 @@ def artifact(tmp_path):
 
 
 def test_batch_orientation_does_not_change_position(artifact, monkeypatch):
-    predictor = Predictor.from_checkpoint(artifact, resolution=8)
+    predictor = Predictor.from_checkpoint(artifact)
     monkeypatch.setattr(predictor, "prepare_image", lambda p: torch.full((3, 8, 8), -1. if p.name == "b" else 1.))
     results = predictor.predict(["w", "b", "w"], batch_size=2)
     assert [p.orientation for p in results] == [Color.WHITE, Color.BLACK, Color.WHITE]
@@ -102,9 +102,16 @@ def test_invalid_recognition_rejected(labels, directions):
         Recognition(labels, directions)
 
 
-def test_wrong_graph_contract_rejected(artifact):
+def test_board_only_graph_has_no_direction(artifact):
     model = onnx.load(artifact)
     model.graph.output.pop()
+    onnx.save(model, artifact)
+    runner = PortableRecognizer(artifact)
+    result = runner.recognize(torch.ones(1, 3, 8, 8))
+    assert result.directions is None
+    assert result.labels.shape == (1, 64)
+    model.graph.node[0].output[0] = "unexpected"
+    model.graph.output[0].name = "unexpected"
     onnx.save(model, artifact)
     with pytest.raises(ValueError, match="outputs"):
         PortableRecognizer(artifact)

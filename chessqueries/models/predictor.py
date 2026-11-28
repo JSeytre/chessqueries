@@ -13,13 +13,14 @@ import sys
 from collections.abc import Sequence
 from contextlib import redirect_stdout
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 
 import torch
 from torchvision.io import ImageReadMode, read_image
 
 from chessqueries.core import Board, Color
-from chessqueries.data.download import AnonymizedArtifactError, download_release_checkpoint
+from chessqueries.data.download import AnonymizedArtifactError, download_nano_checkpoint, download_release_checkpoint
 from chessqueries.data.transforms import build_transform
 from chessqueries.models.base import BoardRecognizer
 
@@ -30,7 +31,12 @@ PAPER_RESOLUTION = 644
 WHITE_VIEW_COSINE = math.cos(math.radians(100))
 
 
-def resolve_checkpoint(checkpoint: Path | str | None) -> Path:
+class ReleaseModel(StrEnum):
+    PAPER = "paper"
+    V6_NANO = "chessq-v6-nano"
+
+
+def resolve_checkpoint(checkpoint: Path | str | None, *, model: ReleaseModel = ReleaseModel.PAPER) -> Path:
     """Resolve an override or download the hash-verified release checkpoint.
 
     A review export may replace the public URL with an independently pinned
@@ -42,6 +48,8 @@ def resolve_checkpoint(checkpoint: Path | str | None) -> Path:
     # Downloader status belongs on stderr: stdout is the CLI's TSV/JSON API.
     with redirect_stdout(sys.stderr):
         try:
+            if model is ReleaseModel.V6_NANO:
+                return download_nano_checkpoint()
             return download_release_checkpoint()
         except AnonymizedArtifactError as exc:
             raise SystemExit(str(exc)) from exc
@@ -92,8 +100,8 @@ class Prediction:
 class Predictor:
     """A recognizer plus its eval transform: load the checkpoint once, predict many.
 
-    `resolution` must match the checkpoint's training resolution (see
-    `PAPER_RESOLUTION`); it is not stored in the checkpoint.
+    ONNX and safetensors releases declare their input resolution. Legacy Lightning
+    checkpoints use the paper resolution unless the caller supplies one.
     """
 
     def __init__(self, model: BoardRecognizer, *, resolution: int, device: str = "cpu") -> None:
@@ -107,7 +115,7 @@ class Predictor:
         cls,
         checkpoint: Path | str,
         *,
-        resolution: int = PAPER_RESOLUTION,
+        resolution: int | None = None,
         device: str | None = None,
     ) -> "Predictor":
         if Path(checkpoint).suffix == ".onnx":
@@ -116,21 +124,25 @@ class Predictor:
             if device is not None and torch.device(device).type != "cpu":
                 raise ValueError("the Python ONNX runner requires --device cpu")
             model = PortableRecognizer(checkpoint)
-            if resolution != model.resolution:
+            if resolution is not None and resolution != model.resolution:
                 raise ValueError("resolution disagrees with the model")
             return cls(model, resolution=model.resolution, device="cpu")
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "cpu"
         checkpoint = Path(checkpoint)
         if checkpoint.suffix == ".safetensors":
-            from chessqueries.models.checkpoint import load_safetensors_model
+            from chessqueries.models.checkpoint import load_safetensors_model, read_safetensors_metadata
 
+            if resolution is None:
+                resolution = int(read_safetensors_metadata(checkpoint)["resolution"])
             model = load_safetensors_model(checkpoint, device=device)
             if torch.device(device).type == "cpu":
                 model = model.float()
         else:
             from chessqueries.train.lit import LitChessQueriesModel
 
+            if resolution is None:
+                resolution = PAPER_RESOLUTION
             lit = LitChessQueriesModel.load_from_checkpoint(
                 str(checkpoint), map_location=device, pretrained=False,
             )
@@ -181,14 +193,17 @@ def main(argv: Sequence[str] | None = None) -> None:
         description="Read chessboards off photos: image(s) -> FEN.",
     )
     p.add_argument("images", nargs="+", type=Path)
-    p.add_argument(
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--model", type=ReleaseModel, choices=list(ReleaseModel), default=ReleaseModel.PAPER,
+                        help="public weights to download and verify (default: paper)")
+    source.add_argument(
         "--checkpoint",
         type=Path,
         default=None,
         help="custom checkpoint (default: download/cache the released weights)",
     )
-    p.add_argument("--resolution", type=int, default=PAPER_RESOLUTION,
-                   help="must match the checkpoint's training resolution")
+    p.add_argument("--resolution", type=int,
+                   help="input size (default: read the model metadata, or 644 for Lightning checkpoints)")
     p.add_argument("--device", default=None, help="default: cuda when available")
     p.add_argument("--batch-size", type=int, default=1)
     p.add_argument("--json", action="store_true", help="emit JSON records instead of TSV")
@@ -197,7 +212,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = p.parse_args(argv)
 
     predictor = Predictor.from_checkpoint(
-        resolve_checkpoint(args.checkpoint),
+        resolve_checkpoint(args.checkpoint, model=args.model),
         resolution=args.resolution,
         device=args.device,
     )

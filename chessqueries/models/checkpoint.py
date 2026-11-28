@@ -13,6 +13,8 @@ from safetensors.torch import load_file, save_file
 
 from chessqueries.models.chessqueries_model import ChessQueriesModel, HeadType, OrientationMode
 
+from chessqueries.models.mobile import MobileChessQueriesModel, MobileEncoder
+
 FORMAT_NAME = "chessqueries-safetensors-v1"
 WEIGHTS_LICENSE = "PolyForm-Noncommercial-1.0.0"
 REQUIRED_METADATA = {
@@ -77,7 +79,10 @@ def load_safetensors_model(path: Path, *, device: str = "cpu") -> ChessQueriesMo
     state = load_file(str(path), device="cpu")
     if any(t.is_floating_point() and t.dtype != precision.dtype for t in state.values()):
         raise ValueError("checkpoint tensors do not match the declared precision")
-    model = ChessQueriesModel(
+    model_type = (MobileChessQueriesModel if metadata["encoder_name"] == MobileEncoder.MEDIUM
+                  else ChessQueriesModel)
+    model = model_type(
+        **({"decoder_width": int(metadata["decoder_width"])} if model_type is MobileChessQueriesModel else {}),
         encoder_name=metadata["encoder_name"],
         pretrained=False,
         freeze_encoder=_as_bool(metadata["freeze_encoder"], "freeze_encoder"),

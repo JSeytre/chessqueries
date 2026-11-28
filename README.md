@@ -54,9 +54,20 @@ On first use, both commands download and verify the FP16 paper ViT-L
 cache it under `checkpoints/release/`. CUDA runs in FP16; CPU uses the same
 download with FP32 arithmetic. Preprocessing stays FP32; the default batch size is one.
 
+### ChessQ V6 Nano
+
+Run the 11.7M-parameter model on a tight board crop. Include all 64 squares and the tops of the pieces. The first prediction downloads and verifies the 23.6 MB checkpoint. Later calls reuse the cached weights.
+
+```sh
+poetry install
+poetry run chessqueries-predict board-crop.jpg --model chessq-v6-nano --device cpu --json
+```
+
+The JSON contains the recognized FEN. See the [portable inference guide](chessqueries/PORTABLE.md) for Python and browser ONNX inference and [ChessQ V5 Lite](chessqueries/PORTABLE.md#chessq-v5-lite) for a model that also predicts viewing direction.
+
 For other checkpoints and their download instructions, see the Hugging Face
 pages for [paper models](https://huggingface.co/joelseytre/chessqueries) and
-[ChessQ Lite](https://huggingface.co/joelseytre/chessq-lite).
+[ChessQ Lite and Nano](https://huggingface.co/joelseytre/chessq-lite).
 
 ## Citation
 
@@ -96,7 +107,3 @@ checks used in the paper.
 ## Contact
 
 Questions and enquiries: contact "at" chessq.org
-
-## ChessQ Lite V5
-
-[Run FP16 or INT8 inference with viewing direction](chessqueries/PORTABLE.md).

@@ -54,7 +54,7 @@ def test_fp16_checkpoint_predicts_board_and_direction_in_one_encoder_pass(releas
     path = released_checkpoint()
     loaded = load_safetensors_model(path)
     assert next(loaded.parameters()).dtype == torch.float16
-    predictor = Predictor.from_checkpoint(path, resolution=8, device="cpu")
+    predictor = Predictor.from_checkpoint(path, device="cpu")
     assert next(predictor.model.parameters()).dtype == torch.float32
     monkeypatch.setattr(predictor, "prepare_image", lambda _: torch.ones(3, 8, 8))
     with patch.object(predictor.model, "encode", wraps=predictor.model.encode) as encode:
