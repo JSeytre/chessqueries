@@ -37,7 +37,7 @@ def artifact(tmp_path):
 
 
 def test_batch_orientation_does_not_change_position(artifact, monkeypatch):
-    predictor = Predictor.from_checkpoint(artifact, resolution=8)
+    predictor = Predictor.from_checkpoint(artifact)
     monkeypatch.setattr(predictor, "prepare_image", lambda p: torch.full((3, 8, 8), -1. if p.name == "b" else 1.))
     results = predictor.predict(["w", "b", "w"], batch_size=2)
     assert [p.orientation for p in results] == [Color.WHITE, Color.BLACK, Color.WHITE]

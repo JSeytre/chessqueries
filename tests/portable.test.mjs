@@ -11,6 +11,8 @@ test('position and turn remain unchanged when orientation flips', async () => {
       dispose() { inputsDisposed++; }
     },
     InferenceSession: { create: async () => ({
+      inputMetadata: [{ name: 'image', type: 'float32', shape: [1, 3, size, size] }],
+      outputNames: ['logits', 'direction'],
       async run({ image }) {
         assert.deepEqual(image.dims, [1, 3, size, size]);
         const data = new Float32Array(64 * 13);
@@ -58,6 +60,8 @@ test('invalid outputs and failed inference release tensors', async () => {
   const ort = {
     Tensor: class { dispose() { inputsDisposed++; } },
     InferenceSession: { create: async () => ({
+      inputMetadata: [{ name: 'image', type: 'float32', shape: [1, 3, size, size] }],
+      outputNames: ['logits', 'direction'],
       run: async () => { if (fail) throw new Error('runtime failure'); return output; },
       release: async () => {},
     }) },
@@ -72,5 +76,27 @@ test('invalid outputs and failed inference release tensors', async () => {
   await assert.rejects(model.predict(input), /runtime failure/);
   assert.equal(inputsDisposed, 3);
   assert.equal(disposed, 4);
+  await model.dispose();
+});
+
+test('Nano uses its declared input size and returns only piece placement', async () => {
+  const ort = {
+    Tensor: class { dispose() {} },
+    InferenceSession: { create: async () => ({
+      inputMetadata: [{ name: 'image', type: 'float32', shape: [1, 3, 384, 384] }],
+      outputNames: ['logits'],
+      run: async () => ({ logits: { type: 'float32', dims: [1, 64, 13],
+        data: new Float32Array(64 * 13), dispose() {} } }),
+      release: async () => {},
+    }) },
+  };
+  const model = await load(ort, new Uint8Array());
+  assert.equal(model.size, 384);
+  await assert.rejects(model.predict(new Float32Array(3 * size * size)), /384/);
+  const result = await model.predict(new Float32Array(3 * model.size * model.size));
+  assert.equal(result.fen, '8/8/8/8/8/8/8/8 w - - 0 1');
+  assert.equal(result.labels.length, 64);
+  assert.equal(result.orientation, undefined);
+  assert.equal(result.viewing_direction, undefined);
   await model.dispose();
 });

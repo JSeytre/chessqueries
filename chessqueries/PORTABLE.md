@@ -1,22 +1,29 @@
 # ChessQ Nano and ChessQ Lite
 
-## ChessQ Nano V6
+## ChessQ V6 Nano
 
-Supply a tight crop that includes all 64 squares and the tips of the pieces. Nano recognizes a position in one pass at 384 × 384. The model page includes a standalone Python ONNX example and the PolyForm Noncommercial 1.0.0 weight license. [Downloads and checksums](https://huggingface.co/joelseytre/chessq-lite)
-
-The Python predictor accepts either the FP32 ONNX or FP16 safetensors artifact:
+Use Python 3.12 and Poetry. From the repository root, run:
 
 ```sh
-poetry run chessqueries-predict board-crop.png --resolution 384 --device cpu --checkpoint cq-nano-384-v6-onnx-fp32-r1.onnx --json
+poetry install
+poetry run chessqueries-predict board-crop.jpg --model chessq-v6-nano --device cpu --json
 ```
 
-Scores have shape `[1,64,13]` with squares ordered a8 through h1. Nano produces piece placement and leaves the choice of display orientation to the caller.
+Supply a tight crop that includes all 64 squares and every piece tip. The predictor stretches it to 384 × 384 and returns the FEN. On first use it downloads the 23.6 MB FP16 safetensors artifact at an immutable revision and verifies its SHA-256. CPU inference uses FP32 arithmetic. Use `--device cuda` for CUDA FP16.
 
-## ChessQ Lite V5
+For a local safetensors or ONNX file (FP32 or INT8), use `--checkpoint PATH` in place of `--model chessq-v6-nano`. The predictor reads the input size from the artifact. Install the optional runtime for ONNX:
+
+```sh
+poetry run pip install -r requirements/portable.txt
+poetry run chessqueries-predict board-crop.jpg --checkpoint cq-nano-384-v6-onnx-fp32-r1.onnx --device cpu --json
+```
+
+In JavaScript, load the verified Nano ONNX file with the [browser adapter](portable.mjs). Use the returned `model.size` for RGB preprocessing (384 for Nano) and read `result.fen`. The graph has one output, `logits[1,64,13]`. The caller chooses the display orientation. The published weights, the reference preprocessing example and weight license are on the [public model page](https://huggingface.co/joelseytre/chessq-lite).
+
+## ChessQ V5 Lite
 
 Use the INT8 ONNX release for CPU/WebAssembly inference. Download it from the
-[ChessQ Lite model page](https://huggingface.co/joelseytre/chessq-lite) once the
-release is published and verify its SHA-256 against the pinned release manifest.
+[ChessQ Lite model page](https://huggingface.co/joelseytre/chessq-lite) and verify its SHA-256 against the pinned release manifest.
 That page owns artifact availability, download sizes, licenses and validation.
 Weights remain separate from this source package. Code and weights retain
 PolyForm Noncommercial 1.0.0.

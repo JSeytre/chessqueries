@@ -50,6 +50,13 @@ RELEASE_CHECKPOINT_SHA256 = (
     "45edb69bf156f94299256fc51d1c75805f1de745ecfe34dc0615ef21265ab506"
 )
 
+NANO_CHECKPOINT_FILENAME = "cq-nano-384-v6-safetensors-fp16-r1.safetensors"
+NANO_CHECKPOINT_URL = (
+    "https://huggingface.co/joelseytre/chessq-lite/resolve/e6bea27df48dedfaaa9e08f465e48948f52153b3/"
+    f"{NANO_CHECKPOINT_FILENAME}"
+)
+NANO_CHECKPOINT_SHA256 = "83eb8896d0a27ddb1e32051230200ed0277192ad3a0619e28bd5820e5fa11dad"
+
 # --- ChessCog (OSF) --------------------------------------------------------- #
 # Synthetic render dataset, OSF project "xf3ka". Stored as val.zip, test.zip and
 # a SPLIT archive train.zip + train.z01 (must be merged before unzip). Mirrors
@@ -279,6 +286,18 @@ def download_chessred(dataroot: Path | None = None) -> Path:
 def download_chessred_checkpoint(dest: Path | None = None) -> Path:
     dest = dest or (get_config().CHECKPOINTS_ROOT / "chessred_resnext.ckpt")
     return _download_gdrive(CHESSRED_CKPT_GDRIVE_ID, dest, CHESSRED_CKPT_SHA256)
+
+
+def download_nano_checkpoint() -> Path:
+    """Cache the public ChessQ V6 Nano weights after checking their SHA-256."""
+    dest = get_config().CHECKPOINTS_ROOT / "release" / NANO_CHECKPOINT_FILENAME
+    if _ready(dest, NANO_CHECKPOINT_SHA256):
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as staging:
+        verified = _download(NANO_CHECKPOINT_URL, Path(staging) / dest.name, NANO_CHECKPOINT_SHA256)
+        os.replace(verified, dest)
+    return dest
 
 
 def download_release_checkpoint(dest: Path | None = None) -> Path:
