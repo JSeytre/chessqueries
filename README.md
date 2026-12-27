@@ -1,21 +1,17 @@
-**♟️ ChessQ models are now integrated into**
-- [lichess.org](lichess.org), 2nd-biggest chess website, fully open-source and non-profit (see announcement [here](https://lichess.org/feed#dfs7OI))
-- [ChessCam](https://www.chesscam.net/), chess video to PGN, code available [here](https://github.com/Pbatch/ChessCam), HuggingFace repository [here](https://huggingface.co/PBatch23888/chessq-chesscam)
-- [CameraChess](https://camerachess.com/), lets you play a bot via your webcam, code available [here](https://github.com/AmethystineAlpaca/camera_chess)
-- [ChessBar](https://www.chess-bar.com/), organizer of real-life chess meetups
-
 # ChessQueries
 
 Chess board recognition: provide a photo of a real-life chessboard and receive
 its chess position.
 
-🌐 [Demo](https://chessq.org) ·
+🌐 [ChessQ demo](https://chessq.org/) ·
 📄 [Paper](https://arxiv.org/abs/2608.30762) ·
 📊 [Dataset](https://huggingface.co/datasets/joelseytre/slcc) ·
 🤖 [Model weights](https://huggingface.co/joelseytre/chessqueries)
 
-[Try it online](https://chessq.org). The website uses a ChessQueries model further
-trained on proprietary data.
+The ChessQ website uses a ChessQueries model further trained on proprietary data.
+ChessQ Lite powers [image import](https://lichess.org/feed#dfs7OI) in the
+[Lichess Board Editor](https://lichess.org/editor).
+[See which projects use ChessQ or build on ChessQueries](https://chessq.org/#integrations).
 
 ![ChessQueries predictions across ChessReD, ChessCog, SLCC, and CVChess](assets/readme/hero.jpg)
 
